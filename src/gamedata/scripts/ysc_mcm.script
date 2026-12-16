@@ -1,0 +1,47 @@
+-- Yellow Stash Chance by Expand: MCM page and the only defaults table.
+
+defaults = {
+	enabled = true,
+	no_money = true,
+	chance_1 = 3,
+	chance_2 = 7,
+	chance_3 = 12,
+	chance_4 = 15,
+	pity = 1,
+	debug_log = false,
+}
+
+function get(key)
+	local v = ui_mcm and ui_mcm.get("ysc/" .. key)
+	if v == nil then
+		return defaults[key]
+	end
+	return v
+end
+
+local function check(id)
+	return { id = id, type = "check", val = 1, def = defaults[id] }
+end
+
+local function percent(id, max)
+	return { id = id, type = "track", val = 2, min = 0, max = max, step = 1, def = defaults[id] }
+end
+
+function on_mcm_load()
+	return {
+		id = "ysc",
+		sh = true,
+		gr = {
+			{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_ysc_title", size = { 512, 50 }, spacing = 20 },
+			check("enabled"),
+			check("no_money"),
+			percent("chance_1", 100),
+			percent("chance_2", 100),
+			percent("chance_3", 100),
+			percent("chance_4", 100),
+			percent("pity", 10),
+			check("debug_log"),
+			{ id = "credit", type = "desc", text = "ui_mcm_ysc_credit" },
+		},
+	}
+end

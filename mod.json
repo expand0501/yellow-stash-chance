@@ -1,0 +1,9 @@
+{
+  "name": "Yellow Stash Chance",
+  "version": "0.1.0",
+  "zip": "Yellow_Stash_Chance_by_Expand_{version}",
+  "versionFiles": [
+    "src/README_EN.txt",
+    "src/README_RU.txt"
+  ]
+}

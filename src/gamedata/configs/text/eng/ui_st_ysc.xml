@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="ui_mcm_menu_ysc">
+		<text>Yellow Stash Chance</text>
+	</string>
+	<string id="ui_mcm_ysc_title">
+		<text>Yellow Stash Chance</text>
+	</string>
+	<string id="ui_mcm_ysc_enabled">
+		<text>Enable</text>
+	</string>
+	<string id="ui_mcm_ysc_enabled_desc">
+		<text>Every completed quest that can give a white stash rolls for a yellow stash. Off: the game's own rule.</text>
+	</string>
+	<string id="ui_mcm_ysc_no_money">
+		<text>No money with a yellow stash</text>
+	</string>
+	<string id="ui_mcm_ysc_no_money_desc">
+		<text>When a quest gives a yellow stash, its money reward is not paid. Items and goodwill are kept.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_1">
+		<text>Chance: reward under 4000 or none, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_1_desc">
+		<text>Yellow stash chance for quests that pay under 4000 (before the economy difficulty factor).</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_2">
+		<text>Chance: reward 4000-6999, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_2_desc">
+		<text>Yellow stash chance for quests that pay 4000-6999.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_3">
+		<text>Chance: reward 7000-10999, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_3_desc">
+		<text>Yellow stash chance for quests that pay 7000-10999.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_4">
+		<text>Chance: reward 11000 and more, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_4_desc">
+		<text>Yellow stash chance for quests that pay 11000 or more.</text>
+	</string>
+	<string id="ui_mcm_ysc_pity">
+		<text>Added per failed roll, %</text>
+	</string>
+	<string id="ui_mcm_ysc_pity_desc">
+		<text>Each quest without a yellow stash raises the next chance by this much, until you get one. 0 turns it off.</text>
+	</string>
+	<string id="ui_mcm_ysc_debug_log">
+		<text>Debug log</text>
+	</string>
+	<string id="ui_mcm_ysc_debug_log_desc">
+		<text>Writes each roll to the game log with the [YSC] tag.</text>
+	</string>
+	<string id="ui_mcm_ysc_credit">
+		<text>Yellow Stash Chance by Expand</text>
+	</string>
+</string_table>

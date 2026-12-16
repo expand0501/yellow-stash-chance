@@ -1,0 +1,144 @@
+-- Yellow Stash Chance by Expand, 0.1.0
+--
+-- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
+-- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
+--   dialogs.relocate_money  -> the amount is recorded (it decides the chance tier) and paid afterwards
+--   xr_effects.reward_stash -> remembered and run afterwards
+-- The game's own counter "toolkit_reward_count" is what turns a marked stash yellow. It is kept at 0, and set
+-- high only while our stash is created, so no other stash source can turn yellow.
+
+local TAG = "[YSC]"
+local COUNTER = "toolkit_reward_count"
+local MISSES = "ysc_misses"
+local FORCE = 1000
+
+-- Lower money bounds of tiers 2, 3, 4 (quest money without the economy difficulty factor)
+local TIER_2, TIER_3, TIER_4 = 4000, 7000, 11000
+
+local pending -- data of the quest being completed right now
+
+local function log(fmt, ...)
+	if ysc_mcm.get("debug_log") then
+		printf(TAG .. " " .. fmt, ...)
+	end
+end
+
+local function chance_for(money)
+	if money >= TIER_4 then
+		return ysc_mcm.get("chance_4")
+	elseif money >= TIER_3 then
+		return ysc_mcm.get("chance_3")
+	elseif money >= TIER_2 then
+		return ysc_mcm.get("chance_2")
+	end
+	return ysc_mcm.get("chance_1")
+end
+
+local function pay(payments)
+	for i = 1, #payments do
+		local p = payments[i]
+		dialogs.relocate_money(p[1], p[2], p[3])
+	end
+end
+
+local function settle(quest, reward_stash)
+	local stash = quest.stash
+	if not stash then
+		pay(quest.money)
+		return
+	end
+
+	local actor = db.actor
+	local total = 0
+	for i = 1, #quest.money do
+		total = total + quest.money[i][2]
+	end
+	local factor = game_difficulties.get_eco_factor("rewards") or 1
+	if factor <= 0 then factor = 1 end
+
+	local misses = load_var(actor, MISSES) or 0
+	local chance = chance_for(total / factor) + misses * ysc_mcm.get("pity")
+	local won = math.random(1, 100) <= chance
+	log("money %s (factor %s), chance %s, misses %s, won %s", total, factor, chance, misses, won)
+
+	if won then
+		save_var(actor, COUNTER, FORCE)
+		-- "false" makes the game's effect give the stash without its own 50% roll
+		reward_stash(stash[1], stash[2], { "false" })
+		-- the counter is reset only if a yellow stash was really made
+		won = load_var(actor, COUNTER) == 0
+		if not won then
+			printf("%s no yellow stash could be created, normal rewards given", TAG)
+		end
+	end
+
+	if won then
+		save_var(actor, MISSES, 0)
+		if not ysc_mcm.get("no_money") then
+			pay(quest.money)
+		end
+	else
+		save_var(actor, COUNTER, 0)
+		save_var(actor, MISSES, misses + 1)
+		-- a yellow roll that found no free stash box would find none for a white one either
+		reward_stash(stash[1], stash[2], stash[3])
+		pay(quest.money)
+	end
+end
+
+local function patch()
+	if not (task_manager and task_manager.task_callback and xr_effects and xr_effects.reward_stash
+			and dialogs and dialogs.relocate_money) then
+		printf("%s ERROR: a function to patch is missing, the mod is off", TAG)
+		return
+	end
+
+	local orig_task_callback = task_manager.task_callback
+	local orig_reward_stash = xr_effects.reward_stash
+	local orig_relocate_money = dialogs.relocate_money
+
+	xr_effects.reward_stash = function(actor, npc, p)
+		if pending then
+			pending.stash = { actor, npc, p }
+			return
+		end
+		return orig_reward_stash(actor, npc, p)
+	end
+
+	dialogs.relocate_money = function(victim, num, type, ...)
+		if pending and type == "in" and tonumber(num) then
+			pending.money[#pending.money + 1] = { victim, tonumber(num), type }
+			return
+		end
+		return orig_relocate_money(victim, num, type, ...)
+	end
+
+	task_manager.task_callback = function(tsk, state, ...)
+		if state ~= task.completed or not ysc_mcm.get("enabled") or not db.actor then
+			return orig_task_callback(tsk, state, ...)
+		end
+
+		local outer = pending
+		local quest = { money = {} }
+		pending = quest
+		orig_task_callback(tsk, state, ...)
+		pending = outer
+
+		settle(quest, orig_reward_stash)
+		-- the game adds 1 per completed quest; keep its own yellow roll off
+		save_var(db.actor, COUNTER, 0)
+	end
+end
+
+local function actor_on_first_update()
+	pending = nil
+	-- progress collected before the mod was installed must not turn the next stash yellow
+	if ysc_mcm.get("enabled") then
+		save_var(db.actor, COUNTER, 0)
+	end
+end
+
+function on_game_start()
+	patch()
+	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+end

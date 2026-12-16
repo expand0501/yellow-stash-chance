@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="ui_mcm_menu_ysc">
+		<text>Шанс жёлтого тайника</text>
+	</string>
+	<string id="ui_mcm_ysc_title">
+		<text>Шанс жёлтого тайника</text>
+	</string>
+	<string id="ui_mcm_ysc_enabled">
+		<text>Включить</text>
+	</string>
+	<string id="ui_mcm_ysc_enabled_desc">
+		<text>Каждое выполненное задание, за которое можно получить белый тайник, даёт шанс на жёлтый. Выключено: обычные правила игры.</text>
+	</string>
+	<string id="ui_mcm_ysc_no_money">
+		<text>Без денег при жёлтом тайнике</text>
+	</string>
+	<string id="ui_mcm_ysc_no_money_desc">
+		<text>Если за задание выпал жёлтый тайник, деньги не выплачиваются. Предметы и репутация остаются.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_1">
+		<text>Шанс: награда меньше 4000 или без денег, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_1_desc">
+		<text>Шанс жёлтого тайника за задания с оплатой меньше 4000 (без учёта сложности экономики).</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_2">
+		<text>Шанс: награда 4000-6999, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_2_desc">
+		<text>Шанс жёлтого тайника за задания с оплатой 4000-6999.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_3">
+		<text>Шанс: награда 7000-10999, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_3_desc">
+		<text>Шанс жёлтого тайника за задания с оплатой 7000-10999.</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_4">
+		<text>Шанс: награда от 11000, %</text>
+	</string>
+	<string id="ui_mcm_ysc_chance_4_desc">
+		<text>Шанс жёлтого тайника за задания с оплатой от 11000.</text>
+	</string>
+	<string id="ui_mcm_ysc_pity">
+		<text>Прибавка за неудачу, %</text>
+	</string>
+	<string id="ui_mcm_ysc_pity_desc">
+		<text>Каждое задание без жёлтого тайника повышает следующий шанс на это значение, пока тайник не выпадет. 0 отключает.</text>
+	</string>
+	<string id="ui_mcm_ysc_debug_log">
+		<text>Отладочный лог</text>
+	</string>
+	<string id="ui_mcm_ysc_debug_log_desc">
+		<text>Пишет каждый бросок в лог игры с меткой [YSC].</text>
+	</string>
+	<string id="ui_mcm_ysc_credit">
+		<text>Yellow Stash Chance, автор Expand</text>
+	</string>
+</string_table>
