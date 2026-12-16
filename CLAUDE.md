@@ -4,7 +4,8 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 
 ## Decisions (agreed with Expand, 2026-12-16)
 
-- Only completed quests whose effects call `reward_stash` roll. A yellow stash replaces the white one.
+- Only completed quests whose effects call `reward_stash` roll, once per quest. A yellow stash replaces one white
+  one; further stash rewards of the same quest run unchanged.
 - Chances (**MCM**): 3 / 7 / 12 / 15 %; money bounds 4000 / 7000 / 11000 (**fixed**, script). Money is the sum
   paid during quest completion divided by the economy reward factor.
 - Pity: +1 % per failed roll (**MCM**, 0 = off).
@@ -23,8 +24,9 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 - G.A.M.M.A. Quests Rebalance: `xr_effects.reward_stash` and money effects.
 - Job to Done - Redone (profile "Claude Test"): winning `task_manager.script`.
 - Tasks QoL Pack - Serious: `tasks_fetch` pays fetch quests through `xr_effects.reward_random_money`.
+- PDA My Tasks2: `pmap_compensate_item` / `pmap_compensate_random_item` money stands for items: paid, not counted.
 - WearableDevices: `wd_stash` detects yellow stashes by the counter changing (kept working: 1000 -> 0).
 
 ## Open items
 
-- Not tested in game.
+- Not tested in game (0.1.1: offline simulation of the review fixes only).

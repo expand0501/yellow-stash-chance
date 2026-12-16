@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 0.1.0
+-- Yellow Stash Chance by Expand, 0.1.1
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -41,9 +41,17 @@ local function pay(payments)
 	end
 end
 
+-- Run the quest's held stash effects from index "first", unchanged
+local function run_stashes(stashes, first, reward_stash)
+	for i = first, #stashes do
+		local s = stashes[i]
+		reward_stash(s[1], s[2], s[3])
+	end
+end
+
 local function settle(quest, reward_stash)
-	local stash = quest.stash
-	if not stash then
+	local stashes = quest.stashes
+	if #stashes == 0 then
 		pay(quest.money)
 		return
 	end
@@ -61,28 +69,51 @@ local function settle(quest, reward_stash)
 	local won = math.random(1, 100) <= chance
 	log("money %s (factor %s), chance %s, misses %s, won %s", total, factor, chance, misses, won)
 
-	if won then
-		save_var(actor, COUNTER, FORCE)
-		-- "false" makes the game's effect give the stash without its own 50% roll
-		reward_stash(stash[1], stash[2], { "false" })
-		-- the counter is reset only if a yellow stash was really made
-		won = load_var(actor, COUNTER) == 0
-		if not won then
-			printf("%s no yellow stash could be created, normal rewards given", TAG)
-		end
+	if not won then
+		save_var(actor, MISSES, misses + 1)
+		run_stashes(stashes, 1, reward_stash)
+		pay(quest.money)
+		return
 	end
 
-	if won then
+	-- the yellow stash takes the place of the quest's first white one
+	save_var(actor, COUNTER, FORCE)
+	-- "false" makes the game's effect give the stash without its own 50% roll
+	reward_stash(stashes[1][1], stashes[1][2], { "false" })
+	-- the counter is reset only if a yellow stash was really made
+	local made = load_var(actor, COUNTER) == 0
+	save_var(actor, COUNTER, 0)
+	if made then
 		save_var(actor, MISSES, 0)
-		if not ysc_mcm.get("no_money") then
-			pay(quest.money)
-		end
 	else
-		save_var(actor, COUNTER, 0)
-		save_var(actor, MISSES, misses + 1)
-		-- a yellow roll that found no free stash box would find none for a white one either
-		reward_stash(stash[1], stash[2], stash[3])
+		-- no free stash box: not a miss, and a white one could not be made either
+		printf("%s no yellow stash could be created, money is paid", TAG)
+	end
+	run_stashes(stashes, 2, reward_stash)
+	if not (made and ysc_mcm.get("no_money")) then
 		pay(quest.money)
+	end
+end
+
+-- PDA My Tasks2 pays money in place of item rewards from these effects (turn-in from the PDA).
+-- That money stands for items: not held back, not counted.
+local ITEM_PAY_EFFECTS = { "pmap_compensate_item", "pmap_compensate_random_item" }
+local item_pay_wrappers = {}
+
+local function pass_item_pay()
+	for i = 1, #ITEM_PAY_EFFECTS do
+		local name = ITEM_PAY_EFFECTS[i]
+		local orig = rawget(xr_effects, name)
+		if orig and orig ~= item_pay_wrappers[name] then
+			local wrapper = function(actor, npc, p)
+				local quest = pending
+				pending = nil
+				orig(actor, npc, p)
+				pending = quest
+			end
+			item_pay_wrappers[name] = wrapper
+			xr_effects[name] = wrapper
+		end
 	end
 end
 
@@ -99,7 +130,7 @@ local function patch()
 
 	xr_effects.reward_stash = function(actor, npc, p)
 		if pending then
-			pending.stash = { actor, npc, p }
+			pending.stashes[#pending.stashes + 1] = { actor, npc, p }
 			return
 		end
 		return orig_reward_stash(actor, npc, p)
@@ -118,8 +149,11 @@ local function patch()
 			return orig_task_callback(tsk, state, ...)
 		end
 
+		-- registered by their mod after on_game_start, so wrapped here
+		pass_item_pay()
+
 		local outer = pending
-		local quest = { money = {} }
+		local quest = { money = {}, stashes = {} }
 		pending = quest
 		orig_task_callback(tsk, state, ...)
 		pending = outer
@@ -130,15 +164,20 @@ local function patch()
 	end
 end
 
-local function actor_on_first_update()
-	pending = nil
-	-- progress collected before the mod was installed must not turn the next stash yellow
-	if ysc_mcm.get("enabled") then
+-- Progress collected while the mod was not active must not turn the next stash yellow
+local function reset_counter()
+	if db.actor and ysc_mcm.get("enabled") then
 		save_var(db.actor, COUNTER, 0)
 	end
+end
+
+local function actor_on_first_update()
+	pending = nil
+	reset_counter()
 end
 
 function on_game_start()
 	patch()
 	RegisterScriptCallback("actor_on_first_update", actor_on_first_update)
+	RegisterScriptCallback("on_option_change", reset_counter)
 end

@@ -1,4 +1,4 @@
-Yellow Stash Chance 0.1.0 by Expand
+Yellow Stash Chance 0.1.1 by Expand
 
 Yellow stashes no longer come after every seven quests. Each completed quest that can give a white stash now has
 a chance to give a yellow one instead. Better paid quests have a better chance.
