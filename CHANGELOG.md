@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Fixed: with the economy factor 1.1, a quest that paid exactly 4000, 7000 or 11000 (before the factor) used the next lower chance.
+- Fixed: with the economy factor 0.9, a yellow stash could leave 1 RU of an 11000 reward, and the quest giver's message
+  then said that only part of the money was replaced.
+
 ## 1.1.1
 
 - Fixed: the goodwill bonus and the quest giver's message now work when the giver belongs to a squad, as most quest

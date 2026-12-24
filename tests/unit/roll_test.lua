@@ -3,7 +3,7 @@ local T = require("harness")
 
 -- opts: saved MCM values; roll: wins at this chance in % and above; full: true = no free stash box, "stale" = the first pick is refused
 local function world(opts, roll, full)
-	local w = { vars = {}, paid = {}, stashes = 0, tips = {}, roll = roll, npcs = {}, goodwill = {}, info = {} }
+	local w = { vars = {}, paid = {}, stashes = 0, tips = {}, roll = roll, npcs = {}, goodwill = {}, info = {}, factor = 2 }
 	local mcm = T.load_script("ysc_mcm", { ui_mcm = { get = function(path) return opts[path:match("([%w_]+)$")] end } })
 	w.stubs = {
 		printf = function() end, ysc_mcm = mcm, db = { actor = {} }, task = { completed = 1 },
@@ -16,7 +16,7 @@ local function world(opts, roll, full)
 		relation_registry = { community_goodwill = function(comm) return w.goodwill[comm] or 0 end },
 		dynamic_news_helper = { send_tip = function(id, name) w.tips[#w.tips + 1] = name .. ":" .. id end },
 		load_var = function(_, k) return w.vars[k] end, save_var = function(_, k, v) w.vars[k] = v end,
-		game_difficulties = { get_eco_factor = function() return 2 end },
+		game_difficulties = { get_eco_factor = function() return w.factor end },
 		dialogs = { relocate_money = function(_, num) w.paid[#w.paid + 1] = num end },
 		xr_effects = { reward_stash = function()
 			w.stashes = w.stashes + 1
@@ -54,11 +54,11 @@ local function world(opts, roll, full)
 	-- money is without the economy factor (2)
 	function w.quest(...)
 		w.money, w.paid, w.yellow = {}, {}, false
-		for _, num in ipairs({ ... }) do w.money[#w.money + 1] = num * 2 end
+		for _, num in ipairs({ ... }) do w.money[#w.money + 1] = num * w.factor end
 		w.stubs.task_manager.task_callback(w.task, 1)
 		local sum = 0
 		for _, num in ipairs(w.paid) do sum = sum + num end
-		return w.yellow, sum / 2
+		return w.yellow, sum / w.factor
 	end
 	return w
 end
@@ -214,6 +214,34 @@ T.test("a yellow stash keeps back at most 11000", function()
 	T.eq(rest(11000), 0)
 	T.eq(rest(60000), 49000)
 	T.eq(rest(8000, 8000), 5000)
+end)
+
+-- the engine reads the factor as a 32-bit float: 1.1 arrives as 1.1000000238, 0.9 as 0.8999999762
+local function eco_world(factor, roll, paid)
+	local w = world({}, roll)
+	w.giver("dolg", 0)
+	w.factor = tonumber(require("ffi").new("float[1]", factor)[0])
+	w.effects = function()
+		w.stubs.dialogs.relocate_money(nil, paid, "in")
+		w.stubs.xr_effects.reward_stash(nil, nil, { "true" })
+	end
+	return w, (w.quest())
+end
+
+T.test("factor 1.1: a payment on a bound gets the higher tier", function()
+	for paid, chance in pairs({ [4400] = 5, [7700] = 9, [12100] = 12 }) do
+		local _, won = eco_world(1.1, chance, paid)
+		T.eq(won, true)
+		_, won = eco_world(1.1, chance, paid - 50)
+		T.eq(won, false)
+	end
+	T.eq(eco_world(1.1, 100, 12100).vars.ysc_misses, 2)
+end)
+
+T.test("factor 0.9: 11000 is kept back completely", function()
+	local w = eco_world(0.9, 1, 9900)
+	T.eq(#w.paid, 0)
+	T.eq(w.tips[1], "Giver:ysc_msg_all_1")
 end)
 
 T.test("money is paid in full without a yellow stash", function()

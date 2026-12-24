@@ -1,5 +1,18 @@
 # Yellow Stash Chance: history
 
+## 2026-12-24, 1.1.1, run 20261224-154547 (automatic, not tested by Expand)
+
+Profile `Claude Test`, save `claude_test`, Quark, live link to `src\gamedata`. One launch, 3 min, targeted run.
+3 PASS, 0 FAIL, 0 UNCLEAR (28 checks); no Lua error from the mod.
+
+- PASS `basics`: 1.1.1 loaded, the three presets, all 38 strings.
+- PASS `goodwill`: both givers (barman of the Bar, Voronin) are in a squad and the quest stored the squad's id, the case 1.1.0
+  missed. Voronin, 1000 goodwill: bonus 2.5, chance 11.5. -500 goodwill: no bonus. The giver's message was sent for a yellow stash,
+  none after a failed roll. A failed 11000+ quest counted 2.
+- PASS `fetch`: both fetch quests paid in full (5650 at once; 1150 a second later), a failed one counted 0.5.
+- Not run on 1.1.1: `yellow`, `white`, `disabled`, `mcm_page`, `saveload`. Untested: how the message looks, real clicks in MCM, handing in
+  through the dialog or the PDA, base GAMMA profile.
+
 ## 2026-12-24, 0.2.1, run 20261224-142829 (automatic, not tested by Expand)
 
 Profile `Claude Test`, save `claude_test`, Quark (`AnomalyDX11AVX.exe`), live link to `src\gamedata`. One launch, 4 min.

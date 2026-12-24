@@ -43,6 +43,7 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 
 ## Open items
 
-- 1.1.1 built, not published (1.1.0 must not be: goodwill never counted for givers in a squad); offline tests pass, not
-  tested in game: `run.ps1 -Suite ysc` (scenario `goodwill`, gives the quest with the squad id).
-- 1.0.0 published on GitHub (public); in game all 7 automatic scenarios of then pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).
+- 1.1.2 is the public GitHub release (2026-12-24; 1.1.0 and 1.1.1 were never published). Its rounding fix has offline tests only; the in-game
+  scenarios `basics`, `goodwill`, `fetch` passed on 1.1.1 in `Claude Test`, all 7 of then on 1.0.0 (`docs\history.md`).
+- Not run in base GAMMA. Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).
+- Discord texts: `docs\discord_en.md`, `docs\discord_ru.md` (description, not posted yet).

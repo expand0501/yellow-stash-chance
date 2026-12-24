@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 1.1.1
+-- Yellow Stash Chance by Expand, 1.1.2
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -124,7 +124,8 @@ local function settle(quest, reward_stash)
 	if factor <= 0 then factor = 1 end
 
 	local misses = load_var(actor, MISSES) or 0
-	local giver, money = quest.giver, total / factor
+	-- rounded: the factor is a 32-bit float (1.1 = 1.1000000238), 4400 / 1.1 would miss the 4000 bound
+	local giver, money = quest.giver, math.floor(total / factor + 0.5)
 	local bonus = goodwill_bonus(giver)
 	-- quests that take fetch items use the lowest chance
 	local chance = chance_for(quest.fetch and 0 or money) + bonus + misses * ysc_mcm.get("pity")
@@ -160,7 +161,7 @@ local function settle(quest, reward_stash)
 	end
 	run_stashes(stashes, 2, reward_stash)
 	local hold = made and not quest.fetch and ysc_mcm.get("no_money")
-	local held = hold and math.floor(MAX_HELD * factor) or 0
+	local held = hold and math.floor(MAX_HELD * factor + 0.5) or 0
 	pay(quest.money, held)
 	if made then
 		send_message(giver, (held == 0 or total == 0) and "none" or held < total and "part" or "all")
