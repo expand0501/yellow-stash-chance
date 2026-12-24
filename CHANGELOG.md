@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+- First public release.
+
+## 0.2.1
+
+- Six fetch quests that pay a fixed sum at once now count as fetch quests: lowest chance, money paid in full.
+- A winning roll tries a second time if the game picks a stash box that no longer exists.
+- A quest completed while another one is completing keeps its money separate.
+
 ## 0.2.0
 
 - New balance preset in MCM: Easy, Normal (the old defaults, still the default) and Hard.

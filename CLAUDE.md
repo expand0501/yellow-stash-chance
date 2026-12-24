@@ -12,14 +12,17 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 - Pity: added per failed roll (**MCM (preset)**, 0 = none).
 - `no_money` (**MCM**, on): a yellow result keeps back up to 11000 of the money (**fixed** `MAX_HELD`, times the economy
   factor). Off: money paid. Items and goodwill always kept.
-- Fetch quests are paid after the roll: lowest chance, money always paid in full (intended, Expand 2026-12-24).
+- Fetch quests: lowest chance, money always paid in full (intended, Expand 2026-12-24). Most pay after the roll; six pay
+  at once and are recognised by `remove_fetch_item` / `remove_artefact_item`.
+- Quests that take quest-only items (`remove_item`, `remove_quest_item`: documents, packages, `ah_*` artefacts) are not fetch
+  quests: normal money tiers, up to 11000 kept back (Expand, 2026-12-24).
 - `enabled` (**MCM**, on): off = vanilla behaviour, nothing held back.
 - Yellow stashes come only from quests (**fixed**): counter `toolkit_reward_count` is kept at 0.
 
 ## Files
 
 - `scripts\ysc_yellow_stash.script`: patches `task_manager.task_callback`, `xr_effects.reward_stash`,
-  `dialogs.relocate_money`; `scripts\ysc_mcm.script`: presets, defaults and MCM page.
+  `dialogs.relocate_money`, wraps the fetch and PDA item-pay effects; `scripts\ysc_mcm.script`: presets, defaults and MCM page.
 - `tests\unit\roll_test.lua`; test list: `tests.md`; approved numbers and simulation: `docs\notes.md`.
 
 ## Related installed mods
@@ -28,9 +31,9 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 - G.A.M.M.A. Quests Rebalance: `xr_effects.reward_stash` and money effects.
 - Job to Done - Redone (profile "Claude Test"): winning `task_manager.script`.
 - Tasks QoL Pack - Serious: `tasks_fetch` pays fetch quests through `xr_effects.reward_random_money`.
-- PDA My Tasks2: `pmap_compensate_item` / `pmap_compensate_random_item` money stands for items: paid, not counted.
+- PDA Expanded (`pdax_tasks.script`): `pmap_compensate_item` / `pmap_compensate_random_item` money stands for items: paid, not counted.
 - WearableDevices: `wd_stash` detects yellow stashes by the counter changing (kept working: 1000 -> 0).
 
 ## Open items
 
-- Not tested in game (0.2.0: offline tests pass; list in `tests.md`).
+- 1.0.0 not yet published: no GitHub repository. Same code as 0.2.1; in game all 7 automatic scenarios pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).

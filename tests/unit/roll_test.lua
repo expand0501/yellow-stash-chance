@@ -1,7 +1,7 @@
 -- ysc_yellow_stash with the real ysc_mcm: presets, chance tiers, pity and the money kept back.
 local T = require("harness")
 
--- opts: saved MCM values; roll: result of math.random; full: no free stash box
+-- opts: saved MCM values; roll: result of math.random; full: true = no free stash box, "stale" = the first pick is refused
 local function world(opts, roll, full)
 	local w = { vars = {}, paid = {}, stashes = 0 }
 	local mcm = T.load_script("ysc_mcm", { ui_mcm = { get = function(path) return opts[path:match("([%w_]+)$")] end } })
@@ -13,13 +13,15 @@ local function world(opts, roll, full)
 		dialogs = { relocate_money = function(_, num) w.paid[#w.paid + 1] = num end },
 		xr_effects = { reward_stash = function()
 			w.stashes = w.stashes + 1
-			if not full and (w.vars.toolkit_reward_count or 0) >= 1000 then
+			if full == "stale" and w.stashes == 1 then return end
+			if full ~= true and (w.vars.toolkit_reward_count or 0) >= 1000 then
 				w.vars.toolkit_reward_count = 0
 				w.yellow = true
 			end
 		end },
 	}
 	w.stubs.task_manager = { task_callback = function()
+		if w.effects then return w.effects() end
 		for _, num in ipairs(w.money) do w.stubs.dialogs.relocate_money(nil, num, "in") end
 		if not w.no_stash then w.stubs.xr_effects.reward_stash(nil, nil, { "true" }) end
 	end }
@@ -81,6 +83,84 @@ T.test("money is paid in full without a yellow stash", function()
 	w.no_stash = true
 	_, paid = w.quest(60000)
 	T.eq(paid, 60000)
+end)
+
+local function sum(list)
+	local total = 0
+	for _, num in ipairs(list) do total = total + num end
+	return total
+end
+
+T.test("a quest that takes fetch items: lowest chance, paid in full", function()
+	for _, name in ipairs({ "remove_fetch_item", "remove_artefact_item" }) do
+		for _, case in ipairs({ { roll = 3, yellow = true }, { roll = 4, yellow = false } }) do
+			local w = world({}, case.roll)
+			local fx = w.stubs.xr_effects
+			fx[name] = function() end
+			w.effects = function()
+				fx.reward_stash()
+				w.stubs.dialogs.relocate_money(nil, 22000, "in")
+				fx[name]()
+			end
+			local yellow, paid = w.quest()
+			T.eq(yellow == true, case.yellow)
+			T.eq(paid, 11000)
+		end
+	end
+end)
+
+T.test("a refused first pick gets a second try", function()
+	local w = world({}, 1, "stale")
+	local yellow, paid = w.quest(60000)
+	T.eq(yellow, true)
+	T.eq(paid, 49000)
+end)
+
+T.test("several stash rewards: all run, one roll", function()
+	local w = world({}, 1)
+	w.effects = function()
+		for _ = 1, 3 do w.stubs.xr_effects.reward_stash() end
+	end
+	T.eq(w.quest(), true)
+	T.eq(w.stashes, 3)
+end)
+
+T.test("PDA item compensation is paid and not held", function()
+	local w = world({}, 1)
+	local fx = w.stubs.xr_effects
+	fx.pmap_compensate_item = function() w.stubs.dialogs.relocate_money(nil, 1000, "in") end
+	w.effects = function()
+		fx.reward_stash()
+		fx.pmap_compensate_item()
+		w.stubs.dialogs.relocate_money(nil, 10000, "in")
+	end
+	local _, paid = w.quest()
+	T.eq(paid, 500)
+end)
+
+T.test("disabled: the quest runs unchanged", function()
+	local w = world({ enabled = false }, 1)
+	local yellow, paid = w.quest(60000)
+	T.eq(yellow, false)
+	T.eq(paid, 60000)
+	T.eq(w.stashes, 1)
+end)
+
+T.test("a completion inside another keeps its own money", function()
+	local w = world({}, 1)
+	local depth = 0
+	w.effects = function()
+		depth = depth + 1
+		if depth == 1 then
+			w.stubs.task_manager.task_callback({}, 1)
+			w.stubs.xr_effects.reward_stash()
+		else
+			-- no stash: its money is paid at once, not added to the outer quest
+			w.stubs.dialogs.relocate_money(nil, 30000, "in")
+		end
+	end
+	w.quest()
+	T.eq(sum(w.paid), 30000)
 end)
 
 return T.run()

@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 0.2.0
+-- Yellow Stash Chance by Expand, 1.0.0
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -72,7 +72,8 @@ local function settle(quest, reward_stash)
 	if factor <= 0 then factor = 1 end
 
 	local misses = load_var(actor, MISSES) or 0
-	local chance = chance_for(total / factor) + misses * ysc_mcm.get("pity")
+	-- quests that take fetch items use the lowest chance
+	local chance = chance_for(quest.fetch and 0 or total / factor) + misses * ysc_mcm.get("pity")
 	local won = math.random(1, 100) <= chance
 	log("money %s (factor %s), chance %s, misses %s, won %s", total, factor, chance, misses, won)
 
@@ -85,44 +86,70 @@ local function settle(quest, reward_stash)
 
 	-- the yellow stash takes the place of the quest's first white one
 	save_var(actor, COUNTER, FORCE)
-	-- "false" makes the game's effect give the stash without its own 50% roll
-	reward_stash(stashes[1][1], stashes[1][2], { "false" })
-	-- the counter is reset only if a yellow stash was really made
-	local made = load_var(actor, COUNTER) == 0
+	local made
+	-- second try: the game can pick a stale box id, which it refuses and drops from its list
+	for _ = 1, 2 do
+		-- "false" makes the game's effect give the stash without its own 50% roll
+		reward_stash(stashes[1][1], stashes[1][2], { "false" })
+		-- the counter is reset only if a yellow stash was really made
+		made = load_var(actor, COUNTER) == 0
+		if made then break end
+	end
 	save_var(actor, COUNTER, 0)
 	if made then
 		save_var(actor, MISSES, 0)
 	else
-		-- no free stash box: not a miss, and a white one could not be made either
+		-- no usable stash box: not a miss
 		printf("%s no yellow stash could be created, money is paid", TAG)
 	end
 	run_stashes(stashes, 2, reward_stash)
-	local hold = made and ysc_mcm.get("no_money")
+	local hold = made and not quest.fetch and ysc_mcm.get("no_money")
 	pay(quest.money, hold and math.floor(MAX_HELD * factor) or 0)
 end
 
--- Fetch quests (xr_effects.fetch_reward_and_remove) pay a second later, after the roll: they use the lowest chance
--- and always keep their money, because it pays for the items handed over (Expand, 2026-12-24).
+-- Fetch quests always use the lowest chance and keep their money, because it pays for the items handed over
+-- (Expand, 2026-12-24). Most pay through xr_effects.fetch_reward_and_remove, a second later, after the roll.
+-- Some pay a fixed sum at once and take the items with one of these effects.
+local FETCH_EFFECTS = { "remove_fetch_item", "remove_artefact_item" }
 
--- PDA My Tasks2 pays money in place of item rewards from these effects (turn-in from the PDA).
+-- PDA Expanded pays money in place of item rewards from these effects (turn-in from the PDA).
 -- That money stands for items: not held back, not counted.
 local ITEM_PAY_EFFECTS = { "pmap_compensate_item", "pmap_compensate_random_item" }
-local item_pay_wrappers = {}
 
-local function pass_item_pay()
+local effect_wrappers = {}
+
+-- Put make(orig) over an xr_effects function, again if another mod has replaced ours since
+local function wrap_effect(name, make)
+	local orig = rawget(xr_effects, name)
+	if orig and orig ~= effect_wrappers[name] then
+		effect_wrappers[name] = make(orig)
+		xr_effects[name] = effect_wrappers[name]
+	end
+end
+
+local function mark_fetch(orig)
+	return function(actor, npc, p)
+		if pending then pending.fetch = true end
+		return orig(actor, npc, p)
+	end
+end
+
+local function pass_item_pay(orig)
+	return function(actor, npc, p)
+		local quest = pending
+		pending = nil
+		orig(actor, npc, p)
+		pending = quest
+	end
+end
+
+-- Other mods define or replace these effects after our on_game_start, so they are wrapped on completion
+local function wrap_effects()
+	for i = 1, #FETCH_EFFECTS do
+		wrap_effect(FETCH_EFFECTS[i], mark_fetch)
+	end
 	for i = 1, #ITEM_PAY_EFFECTS do
-		local name = ITEM_PAY_EFFECTS[i]
-		local orig = rawget(xr_effects, name)
-		if orig and orig ~= item_pay_wrappers[name] then
-			local wrapper = function(actor, npc, p)
-				local quest = pending
-				pending = nil
-				orig(actor, npc, p)
-				pending = quest
-			end
-			item_pay_wrappers[name] = wrapper
-			xr_effects[name] = wrapper
-		end
+		wrap_effect(ITEM_PAY_EFFECTS[i], pass_item_pay)
 	end
 end
 
@@ -158,16 +185,16 @@ local function patch()
 			return orig_task_callback(tsk, state, ...)
 		end
 
-		-- registered by their mod after on_game_start, so wrapped here
-		pass_item_pay()
+		wrap_effects()
 
 		local outer = pending
 		local quest = { money = {}, stashes = {} }
 		pending = quest
 		orig_task_callback(tsk, state, ...)
-		pending = outer
-
+		-- our own payments must not be held for a quest that is completing around this one
+		pending = nil
 		settle(quest, orig_reward_stash)
+		pending = outer
 		-- the game adds 1 per completed quest; keep its own yellow roll off
 		save_var(db.actor, COUNTER, 0)
 	end
