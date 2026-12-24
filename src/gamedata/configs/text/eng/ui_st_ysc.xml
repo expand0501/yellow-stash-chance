@@ -16,13 +16,34 @@
 		<text>No money with a yellow stash</text>
 	</string>
 	<string id="ui_mcm_ysc_no_money_desc">
-		<text>When a quest gives a yellow stash, its money reward is not paid. Items and goodwill are kept.</text>
+		<text>When a quest gives a yellow stash, up to 11000 of its money reward (times the economy difficulty factor) is not paid. Items and goodwill are kept. Fetch quests always pay in full: their money is for the items you hand over.</text>
+	</string>
+	<string id="ui_mcm_ysc_balance">
+		<text>Balance preset</text>
+	</string>
+	<string id="ui_mcm_ysc_balance_desc">
+		<text>How often quests give a yellow stash. On average, one in about 5 quests that can give a stash on Easy, 8 on Normal, 12 on Hard. Better paid quests have a better chance.</text>
+	</string>
+	<string id="ui_mcm_lst_ysc_easy">
+		<text>Easy</text>
+	</string>
+	<string id="ui_mcm_lst_ysc_normal">
+		<text>Normal</text>
+	</string>
+	<string id="ui_mcm_lst_ysc_hard">
+		<text>Hard</text>
+	</string>
+	<string id="ui_mcm_ysc_custom_balance">
+		<text>Custom balance</text>
+	</string>
+	<string id="ui_mcm_ysc_custom_balance_desc">
+		<text>Off: the preset decides. On: the sliders are shown and decide.</text>
 	</string>
 	<string id="ui_mcm_ysc_chance_1">
 		<text>Chance: reward under 4000 or none, %</text>
 	</string>
 	<string id="ui_mcm_ysc_chance_1_desc">
-		<text>Yellow stash chance for quests that pay under 4000 (before the economy difficulty factor).</text>
+		<text>Yellow stash chance for quests that pay under 4000 (before the economy difficulty factor) and for all fetch quests.</text>
 	</string>
 	<string id="ui_mcm_ysc_chance_2">
 		<text>Chance: reward 4000-6999, %</text>

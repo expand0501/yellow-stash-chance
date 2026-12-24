@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 0.1.1
+-- Yellow Stash Chance by Expand, 0.2.0
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -14,6 +14,8 @@ local FORCE = 1000
 
 -- Lower money bounds of tiers 2, 3, 4 (quest money without the economy difficulty factor)
 local TIER_2, TIER_3, TIER_4 = 4000, 7000, 11000
+-- Most money a yellow stash can cost (also without the economy difficulty factor)
+local MAX_HELD = 11000
 
 local pending -- data of the quest being completed right now
 
@@ -34,10 +36,15 @@ local function chance_for(money)
 	return ysc_mcm.get("chance_1")
 end
 
-local function pay(payments)
+-- Pay the quest's money, keeping back up to "held" of it
+local function pay(payments, held)
 	for i = 1, #payments do
 		local p = payments[i]
-		dialogs.relocate_money(p[1], p[2], p[3])
+		local cut = math.max(0, math.min(p[2], held))
+		held = held - cut
+		if cut == 0 or p[2] > cut then
+			dialogs.relocate_money(p[1], p[2] - cut, p[3])
+		end
 	end
 end
 
@@ -52,7 +59,7 @@ end
 local function settle(quest, reward_stash)
 	local stashes = quest.stashes
 	if #stashes == 0 then
-		pay(quest.money)
+		pay(quest.money, 0)
 		return
 	end
 
@@ -72,7 +79,7 @@ local function settle(quest, reward_stash)
 	if not won then
 		save_var(actor, MISSES, misses + 1)
 		run_stashes(stashes, 1, reward_stash)
-		pay(quest.money)
+		pay(quest.money, 0)
 		return
 	end
 
@@ -90,10 +97,12 @@ local function settle(quest, reward_stash)
 		printf("%s no yellow stash could be created, money is paid", TAG)
 	end
 	run_stashes(stashes, 2, reward_stash)
-	if not (made and ysc_mcm.get("no_money")) then
-		pay(quest.money)
-	end
+	local hold = made and ysc_mcm.get("no_money")
+	pay(quest.money, hold and math.floor(MAX_HELD * factor) or 0)
 end
+
+-- Fetch quests (xr_effects.fetch_reward_and_remove) pay a second later, after the roll: they use the lowest chance
+-- and always keep their money, because it pays for the items handed over (Expand, 2026-12-24).
 
 -- PDA My Tasks2 pays money in place of item rewards from these effects (turn-in from the PDA).
 -- That money stands for items: not held back, not counted.

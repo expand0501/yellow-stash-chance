@@ -1,17 +1,24 @@
 -- Yellow Stash Chance by Expand: MCM page and the only defaults table.
 
+-- Chances by quest money (chance_1 = under 4000) and the chance added per failed roll, in %
+presets = {
+	easy   = { chance_1 = 5, chance_2 = 10, chance_3 = 18, chance_4 = 25, pity = 2 },
+	normal = { chance_1 = 3, chance_2 = 7, chance_3 = 12, chance_4 = 15, pity = 1 },
+	hard   = { chance_1 = 2, chance_2 = 4, chance_3 = 7, chance_4 = 9, pity = 0.5 },
+}
+
 defaults = {
 	enabled = true,
 	no_money = true,
-	chance_1 = 3,
-	chance_2 = 7,
-	chance_3 = 12,
-	chance_4 = 15,
-	pity = 1,
+	balance = "normal",
+	custom_balance = false,
 	debug_log = false,
 }
+for key, value in pairs(presets.normal) do
+	defaults[key] = value
+end
 
-function get(key)
+local function saved(key)
 	local v = ui_mcm and ui_mcm.get("ysc/" .. key)
 	if v == nil then
 		return defaults[key]
@@ -19,15 +26,66 @@ function get(key)
 	return v
 end
 
+-- Balance values come from the preset; the saved sliders count only with "Custom balance" on
+function get(key)
+	if presets.normal[key] and not saved("custom_balance") then
+		return (presets[saved("balance")] or presets.normal)[key]
+	end
+	return saved(key)
+end
+
+local menu    -- main menu object; it holds the MCM window
+local drawing -- the page is being drawn, up to the first slider
+
+local function on_main_menu(mm)
+	menu = mm
+end
+
+local function start_drawing()
+	drawing = true
+	return true
+end
+
+-- Sliders are shown while the checkbox is ticked on the page, applied or not.
+local function custom()
+	drawing = false
+	local dlg, shown = menu and menu.mcm_dlg
+	if dlg then shown = dlg:GetCurrentValue("ysc", "custom_balance", { val = 1 }) end
+	if shown == nil then shown = saved("custom_balance") end
+	return shown
+end
+
+-- MCM fills only visible sliders from a picked preset. Fill the hidden ones too, so that the checkbox
+-- starts from the preset. The Default button (it changes values while drawing) resets all of them.
+local function on_preset(_, _, name)
+	local dlg = menu and menu.mcm_dlg
+	if not dlg or (not drawing and custom()) then return end
+	for key, value in pairs(presets[name] or {}) do
+		dlg:CacheValue("ysc", key, value, dlg:GetOption("ysc/" .. key))
+	end
+end
+
+-- Redraws the open page inside the click. Safe for a checkbox only: the engine doesn't touch it after
+-- its click callback (CUICheckButton::OnMouseDown); a normal button would crash.
+local function on_custom_click()
+	local dlg = menu and menu.mcm_dlg
+	if drawing or not dlg or dlg.last_path ~= "ysc" then return end
+	local pos = dlg.scroll_opt:GetCurrentScrollPos()
+	dlg:Reset_opt(dlg.last_curr_tree, dlg.last_path)
+	dlg.scroll_opt:SetScrollPos(pos)
+end
+
 local function check(id)
 	return { id = id, type = "check", val = 1, def = defaults[id] }
 end
 
-local function percent(id, max)
-	return { id = id, type = "track", val = 2, min = 0, max = max, step = 1, def = defaults[id] }
+local function percent(id, max, step, prec)
+	return { id = id, type = "track", val = 2, min = 0, max = max, step = step, prec = prec, def = defaults[id],
+		precondition = { custom } }
 end
 
 function on_mcm_load()
+	RegisterScriptCallback("main_menu_on_init", on_main_menu) -- MCM loads its options before the menu sends it
 	return {
 		id = "ysc",
 		sh = true,
@@ -35,11 +93,17 @@ function on_mcm_load()
 			{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_ysc_title", size = { 512, 50 }, spacing = 20 },
 			check("enabled"),
 			check("no_money"),
-			percent("chance_1", 100),
-			percent("chance_2", 100),
-			percent("chance_3", 100),
-			percent("chance_4", 100),
-			percent("pity", 10),
+			{ id = "balance", type = "preset", val = 0, def = defaults.balance, content = {
+				{ "easy", "ysc_easy" },
+				{ "normal", "ysc_normal" },
+				{ "hard", "ysc_hard" },
+			}, presets = presets, precondition = { start_drawing }, on_selection_functor = { on_preset } },
+			{ id = "custom_balance", type = "check", val = 1, def = defaults.custom_balance, on_selection_functor = { on_custom_click } },
+			percent("chance_1", 100, 1, 0),
+			percent("chance_2", 100, 1, 0),
+			percent("chance_3", 100, 1, 0),
+			percent("chance_4", 100, 1, 0),
+			percent("pity", 10, 0.5, 1),
 			check("debug_log"),
 			{ id = "credit", type = "desc", text = "ui_mcm_ysc_credit" },
 		},
