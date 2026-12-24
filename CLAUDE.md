@@ -36,4 +36,4 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 
 ## Open items
 
-- 1.0.0 not yet published: no GitHub repository. Same code as 0.2.1; in game all 7 automatic scenarios pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).
+- 1.0.0 published on GitHub (public); same code as 0.2.1, in game all 7 automatic scenarios pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).
