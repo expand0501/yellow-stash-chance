@@ -18,11 +18,23 @@
 	<string id="ui_mcm_ysc_no_money_desc">
 		<text>When a quest gives a yellow stash, up to 11000 of its money reward (times the economy difficulty factor) is not paid. Items and goodwill are kept. Fetch quests always pay in full: their money is for the items you hand over.</text>
 	</string>
+	<string id="ui_mcm_ysc_miss_by_size">
+		<text>Failed rolls count by quest size</text>
+	</string>
+	<string id="ui_mcm_ysc_miss_by_size_desc">
+		<text>A failed roll on a fetch quest adds half the increase, on a quest that pays 11000 or more double. Off: every failed roll adds the same.</text>
+	</string>
+	<string id="ui_mcm_ysc_giver_message">
+		<text>Message from the quest giver</text>
+	</string>
+	<string id="ui_mcm_ysc_giver_message_desc">
+		<text>The quest giver writes to your PDA when a quest gives a yellow stash, and says if it replaces your money.</text>
+	</string>
 	<string id="ui_mcm_ysc_balance">
 		<text>Balance preset</text>
 	</string>
 	<string id="ui_mcm_ysc_balance_desc">
-		<text>How often quests give a yellow stash. On average, one in about 5 quests that can give a stash on Easy, 8 on Normal, 12 on Hard. Better paid quests have a better chance.</text>
+		<text>How often quests give a yellow stash. On average, one in about 8 quests that can give a stash on Easy, 12 on Normal, 18 on Hard; with 2000 goodwill 5, 8 and 13. Better paid quests have a better chance.</text>
 	</string>
 	<string id="ui_mcm_lst_ysc_easy">
 		<text>Easy</text>
@@ -69,6 +81,12 @@
 	<string id="ui_mcm_ysc_pity_desc">
 		<text>Each quest without a yellow stash raises the next chance by this much, until you get one. 0 turns it off.</text>
 	</string>
+	<string id="ui_mcm_ysc_goodwill">
+		<text>Highest goodwill bonus, %</text>
+	</string>
+	<string id="ui_mcm_ysc_goodwill_desc">
+		<text>Added to the chance at 2000 goodwill with the quest giver's faction; less goodwill adds less, none at 0 or below. 0 turns it off.</text>
+	</string>
 	<string id="ui_mcm_ysc_debug_log">
 		<text>Debug log</text>
 	</string>
@@ -77,5 +95,23 @@
 	</string>
 	<string id="ui_mcm_ysc_credit">
 		<text>Yellow Stash Chance by Expand</text>
+	</string>
+	<string id="ysc_msg_all_1">
+		<text>No cash this time. Your pay is in a stash, it's on your map.</text>
+	</string>
+	<string id="ysc_msg_all_2">
+		<text>I'm paying you with a stash instead of money. The place is on your map.</text>
+	</string>
+	<string id="ysc_msg_part_1">
+		<text>Part of your pay is in a stash. It's on your map.</text>
+	</string>
+	<string id="ysc_msg_part_2">
+		<text>You didn't get all of it in cash. The rest is in a stash, check your map.</text>
+	</string>
+	<string id="ysc_msg_none_1">
+		<text>There's a new stash on your map. Better than the usual ones.</text>
+	</string>
+	<string id="ysc_msg_none_2">
+		<text>I put a stash on your map. Not the usual junk.</text>
 	</string>
 </string_table>

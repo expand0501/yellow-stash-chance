@@ -1,13 +1,19 @@
--- ysc_yellow_stash with the real ysc_mcm: presets, chance tiers, pity and the money kept back.
+-- ysc_yellow_stash with the real ysc_mcm: presets, chance tiers, pity, goodwill, the money kept back and the message.
 local T = require("harness")
 
--- opts: saved MCM values; roll: result of math.random; full: true = no free stash box, "stale" = the first pick is refused
+-- opts: saved MCM values; roll: wins at this chance in % and above; full: true = no free stash box, "stale" = the first pick is refused
 local function world(opts, roll, full)
-	local w = { vars = {}, paid = {}, stashes = 0 }
+	local w = { vars = {}, paid = {}, stashes = 0, tips = {}, roll = roll, npcs = {}, goodwill = {}, info = {} }
 	local mcm = T.load_script("ysc_mcm", { ui_mcm = { get = function(path) return opts[path:match("([%w_]+)$")] end } })
 	w.stubs = {
 		printf = function() end, ysc_mcm = mcm, db = { actor = {} }, task = { completed = 1 },
-		math = setmetatable({ random = function() return roll end }, { __index = math }),
+		math = setmetatable({ random = function(a) return a or (w.roll - 0.5) / 100 end }, { __index = math }),
+		alife_object = function(id) return w.npcs[id] end, AC_ID = 0,
+		IsStalker = function(_, class) return class == "stalker" end,
+		IsTrader = function(_, class) return class == "trader" end,
+		sim_offline_combat = { story_id_communities = { petrenko = "dolg" } },
+		relation_registry = { community_goodwill = function(comm) return w.goodwill[comm] or 0 end },
+		dynamic_news_helper = { send_tip = function(id, name) w.tips[#w.tips + 1] = name .. ":" .. id end },
 		load_var = function(_, k) return w.vars[k] end, save_var = function(_, k, v) w.vars[k] = v end,
 		game_difficulties = { get_eco_factor = function() return 2 end },
 		dialogs = { relocate_money = function(_, num) w.paid[#w.paid + 1] = num end },
@@ -20,18 +26,35 @@ local function world(opts, roll, full)
 			end
 		end },
 	}
-	w.stubs.task_manager = { task_callback = function()
+	w.stubs.task_manager = { get_task_manager = function() return { task_info = w.info } end, task_callback = function()
+		-- the game may drop the quest and raise the goodwill before the roll
+		w.info.quest = nil
+		if w.raise then w.goodwill[w.raise] = 2000 end
 		if w.effects then return w.effects() end
 		for _, num in ipairs(w.money) do w.stubs.dialogs.relocate_money(nil, num, "in") end
 		if not w.no_stash then w.stubs.xr_effects.reward_stash(nil, nil, { "true" }) end
 	end }
 	w.stubs.RegisterScriptCallback = function() end
 	T.load_script("ysc_yellow_stash", w.stubs).on_game_start()
+	w.task = { get_id = function() return "quest" end }
+	-- the next quest's giver, standing on "goodwill" with "comm"
+	function w.giver(comm, goodwill, npc)
+		npc = npc or {}
+		w.goodwill[comm] = goodwill
+		w.info.quest = { task_giver_id = 7 }
+		w.npcs[7] = {
+			clsid = function() return npc.class or "stalker" end,
+			alive = npc.class ~= "trader" and function() return not npc.dead end or nil,
+			section_name = function() return npc.section or "sim" end,
+			community = function() return npc.community or comm end,
+			character_name = function() return "Giver" end, character_icon = function() return "icon" end,
+		}
+	end
 	-- money is without the economy factor (2)
 	function w.quest(...)
 		w.money, w.paid, w.yellow = {}, {}, false
 		for _, num in ipairs({ ... }) do w.money[#w.money + 1] = num * 2 end
-		w.stubs.task_manager.task_callback({}, 1)
+		w.stubs.task_manager.task_callback(w.task, 1)
 		local sum = 0
 		for _, num in ipairs(w.paid) do sum = sum + num end
 		return w.yellow, sum / 2
@@ -40,7 +63,7 @@ local function world(opts, roll, full)
 end
 
 T.test("each preset uses its own chance in every tier", function()
-	local want = { easy = { 5, 10, 18, 25 }, normal = { 3, 7, 12, 15 }, hard = { 2, 4, 7, 9 } }
+	local want = { easy = { 4, 8, 14, 20 }, normal = { 2, 5, 9, 12 }, hard = { 1, 3, 5, 7 } }
 	local money = { 3999, 6999, 10999, 11000 }
 	for name, chances in pairs(want) do
 		for tier, chance in ipairs(chances) do
@@ -53,15 +76,112 @@ end)
 T.test("sliders count only with custom balance on", function()
 	T.eq(world({ chance_1 = 50 }, 50).quest(0), false)
 	T.eq(world({ chance_1 = 50, custom_balance = true }, 50).quest(0), true)
-	T.eq(world({ balance = "unknown" }, 3).quest(0), true)
+	T.eq(world({ balance = "unknown" }, 2).quest(0), true)
 end)
 
-T.test("hard: two misses add one percent", function()
-	local w = world({ balance = "hard" }, 3)
-	T.eq(w.quest(0), false)
-	T.eq(w.quest(0), false)
+T.test("hard: four misses add one percent", function()
+	local w = world({ balance = "hard" }, 2.4) -- 1.9 %
+	for _ = 1, 4 do T.eq(w.quest(0), false) end
+	T.eq(w.vars.ysc_misses, 4)
 	T.eq(w.quest(0), true)
 	T.eq(w.vars.ysc_misses, 0)
+end)
+
+T.test("a part of a percent counts", function()
+	-- hard, 2 misses: 1.5 %
+	local w = world({ balance = "hard" }, 1.9)
+	w.vars.ysc_misses = 2
+	T.eq(w.quest(0), true)
+	w = world({ balance = "hard" }, 2.1)
+	w.vars.ysc_misses = 2
+	T.eq(w.quest(0), false)
+end)
+
+T.test("chance 0 never wins, 100 always", function()
+	T.eq(world({ custom_balance = true, chance_1 = 0, pity = 0 }, 0.5).quest(0), false)
+	T.eq(world({ custom_balance = true, chance_1 = 100, pity = 0 }, 100).quest(0), true)
+end)
+
+-- fetch: the effect that takes the items. fetch_reward_and_remove (most fetch quests) was missed before 1.1.0 was built.
+T.test("failed rolls count by quest size", function()
+	local function count(opts, money, fetch)
+		local w = world(opts, 100)
+		local fx = w.stubs.xr_effects
+		if fetch then fx[fetch] = function() end end
+		w.effects = function()
+			fx.reward_stash()
+			w.stubs.dialogs.relocate_money(nil, money * 2, "in")
+			if fetch then fx[fetch]() end
+		end
+		w.quest()
+		return w.vars.ysc_misses
+	end
+	T.eq(count({}, 0), 1)
+	T.eq(count({}, 10999), 1)
+	T.eq(count({}, 11000), 2)
+	for _, name in ipairs({ "fetch_reward_and_remove", "remove_fetch_item", "remove_artefact_item" }) do
+		T.eq(count({}, 0, name), 0.5)
+		T.eq(count({}, 30000, name), 0.5)
+	end
+	T.eq(count({ miss_by_size = false }, 11000), 1)
+	T.eq(count({ miss_by_size = false }, 5000, "remove_fetch_item"), 1)
+end)
+
+-- highest whole chance the quest wins at
+local function chance(opts, comm, goodwill, npc, money, setup)
+	local best = 0
+	for roll = 1, 40 do
+		local w = world(opts, roll)
+		w.giver(comm, goodwill, npc)
+		if setup then setup(w) end
+		if w.quest(money or 0) then best = roll end
+	end
+	return best
+end
+
+T.test("goodwill adds up to the preset's bonus", function()
+	T.eq(chance({}, "dolg", -3000), 2)
+	T.eq(chance({}, "dolg", 0), 2)
+	T.eq(chance({}, "dolg", 800), 4)
+	T.eq(chance({}, "dolg", 2000), 7)
+	T.eq(chance({}, "dolg", 3000), 7)
+	T.eq(chance({}, "dolg", 2000, nil, 11000), 17)
+	T.eq(chance({ balance = "easy" }, "dolg", 2000), 11)
+	T.eq(chance({ balance = "hard" }, "dolg", 2000), 4)
+	T.eq(chance({ custom_balance = true, goodwill = 0 }, "dolg", 2000), 2)
+end)
+
+T.test("goodwill: whose faction counts", function()
+	T.eq(chance({}, "stalker", 2000, { community = "trader", class = "trader" }), 7)
+	T.eq(chance({}, "dolg", 2000, { community = "stalker", section = "petrenko" }), 7)
+	T.eq(chance({}, "dolg", 2000, { dead = true }), 2)
+	T.eq(chance({}, "dolg", 2000, { class = "squad" }), 2)
+	T.eq(chance({}, "dolg", 2000, nil, 0, function(w) w.npcs[7] = nil end), 2)
+	T.eq(chance({}, "dolg", 2000, nil, 0, function(w) w.info.quest.task_giver_id = nil end), 2)
+end)
+
+T.test("goodwill from the quest itself does not count", function()
+	T.eq(chance({}, "dolg", 0, nil, 0, function(w) w.raise = "dolg" end), 2)
+end)
+
+T.test("the giver's message tells what happened to the money", function()
+	local function tip(opts, roll, npc, full, ...)
+		local w = world(opts, roll, full)
+		if npc then w.giver("dolg", 0, npc) end
+		w.quest(...)
+		T.eq(#w.tips <= 1, true)
+		return w.tips[1]
+	end
+	T.eq(tip({}, 1, {}, nil, 5000), "Giver:ysc_msg_all_1")
+	T.eq(tip({}, 1, {}, nil, 11000), "Giver:ysc_msg_all_1")
+	T.eq(tip({}, 1, {}, nil, 60000), "Giver:ysc_msg_part_1")
+	T.eq(tip({}, 1, {}, nil), "Giver:ysc_msg_none_1")
+	T.eq(tip({ no_money = false }, 1, {}, nil, 5000), "Giver:ysc_msg_none_1")
+	T.eq(tip({ giver_message = false }, 1, {}, nil, 5000), nil)
+	T.eq(tip({}, 100, {}, nil, 5000), nil)
+	T.eq(tip({}, 1, {}, true, 5000), nil)
+	T.eq(tip({}, 1, { dead = true }, nil, 5000), nil)
+	T.eq(tip({}, 1, nil, nil, 5000), nil)
 end)
 
 T.test("a yellow stash keeps back at most 11000", function()
@@ -93,7 +213,7 @@ end
 
 T.test("a quest that takes fetch items: lowest chance, paid in full", function()
 	for _, name in ipairs({ "remove_fetch_item", "remove_artefact_item" }) do
-		for _, case in ipairs({ { roll = 3, yellow = true }, { roll = 4, yellow = false } }) do
+		for _, case in ipairs({ { roll = 2, yellow = true }, { roll = 3, yellow = false } }) do
 			local w = world({}, case.roll)
 			local fx = w.stubs.xr_effects
 			fx[name] = function() end
@@ -152,7 +272,7 @@ T.test("a completion inside another keeps its own money", function()
 	w.effects = function()
 		depth = depth + 1
 		if depth == 1 then
-			w.stubs.task_manager.task_callback({}, 1)
+			w.stubs.task_manager.task_callback(w.task, 1)
 			w.stubs.xr_effects.reward_stash()
 		else
 			-- no stash: its money is paid at once, not added to the outer quest

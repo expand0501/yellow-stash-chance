@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 1.0.0
+-- Yellow Stash Chance by Expand, 1.1.0
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -16,6 +16,12 @@ local FORCE = 1000
 local TIER_2, TIER_3, TIER_4 = 4000, 7000, 11000
 -- Most money a yellow stash can cost (also without the economy difficulty factor)
 local MAX_HELD = 11000
+-- Goodwill with the quest giver's faction that gives the full goodwill bonus; it grows evenly from 0
+local FULL_GOODWILL = 2000
+-- Failed rolls by quest size: what a fetch quest and a tier 4 quest count as (others 1)
+local MISS_FETCH, MISS_BIG = 0.5, 2
+local MESSAGE_DELAY, MESSAGE_TIME = 3, 10 -- seconds
+local MESSAGE_VARIANTS = 2 -- ysc_msg_<kind>_<number> in ui_st_ysc.xml
 
 local pending -- data of the quest being completed right now
 
@@ -34,6 +40,46 @@ local function chance_for(money)
 		return ysc_mcm.get("chance_2")
 	end
 	return ysc_mcm.get("chance_1")
+end
+
+local function miss_weight(quest, money)
+	if not ysc_mcm.get("miss_by_size") then return 1 end
+	if quest.fetch then return MISS_FETCH end
+	return money >= TIER_4 and MISS_BIG or 1
+end
+
+-- The quest giver's name, icon and the player's goodwill with their faction; nil if dead or unknown.
+-- Read before the quest's effects: they raise the goodwill and the game may drop the quest's data.
+local function find_giver(tsk)
+	local tm = task_manager.get_task_manager()
+	local info = tm and tm.task_info[tsk:get_id()]
+	local id = info and tonumber(info.task_giver_id)
+	local npc = id and id < 65535 and alife_object(id)
+	if not npc then return end
+	-- the engine's trader class has no alive()
+	local class = npc:clsid()
+	if not (IsTrader(nil, class) or IsStalker(nil, class) and npc:alive()) then return end
+
+	local comm = sim_offline_combat.story_id_communities[npc:section_name()] or npc:community()
+	if comm == "trader" then comm = "stalker" end
+	return {
+		name = npc:character_name(),
+		icon = npc:character_icon(),
+		comm = comm,
+		goodwill = relation_registry.community_goodwill(comm, AC_ID),
+	}
+end
+
+local function goodwill_bonus(giver)
+	if not giver then return 0 end
+	return math.max(0, math.min(giver.goodwill / FULL_GOODWILL, 1)) * ysc_mcm.get("goodwill")
+end
+
+-- PDA message about the yellow stash; "kind" says what happened to the money: all / part / none kept back
+local function send_message(giver, kind)
+	if not (giver and giver.name and giver.icon and ysc_mcm.get("giver_message")) then return end
+	local id = "ysc_msg_" .. kind .. "_" .. math.random(1, MESSAGE_VARIANTS)
+	dynamic_news_helper.send_tip(id, giver.name, MESSAGE_DELAY, MESSAGE_TIME, giver.icon, nil, "npc")
 end
 
 -- Pay the quest's money, keeping back up to "held" of it
@@ -72,13 +118,17 @@ local function settle(quest, reward_stash)
 	if factor <= 0 then factor = 1 end
 
 	local misses = load_var(actor, MISSES) or 0
+	local giver, money = quest.giver, total / factor
+	local bonus = goodwill_bonus(giver)
 	-- quests that take fetch items use the lowest chance
-	local chance = chance_for(quest.fetch and 0 or total / factor) + misses * ysc_mcm.get("pity")
-	local won = math.random(1, 100) <= chance
-	log("money %s (factor %s), chance %s, misses %s, won %s", total, factor, chance, misses, won)
+	local chance = chance_for(quest.fetch and 0 or money) + bonus + misses * ysc_mcm.get("pity")
+	-- not whole percents: the chance can be a fraction
+	local won = math.random() * 100 < chance
+	log("money %s (factor %s), chance %s, misses %s, won %s, faction %s, goodwill %s, bonus %s", total, factor, chance,
+		misses, won, giver and giver.comm, giver and giver.goodwill, bonus)
 
 	if not won then
-		save_var(actor, MISSES, misses + 1)
+		save_var(actor, MISSES, misses + miss_weight(quest, money))
 		run_stashes(stashes, 1, reward_stash)
 		pay(quest.money, 0)
 		return
@@ -104,13 +154,17 @@ local function settle(quest, reward_stash)
 	end
 	run_stashes(stashes, 2, reward_stash)
 	local hold = made and not quest.fetch and ysc_mcm.get("no_money")
-	pay(quest.money, hold and math.floor(MAX_HELD * factor) or 0)
+	local held = hold and math.floor(MAX_HELD * factor) or 0
+	pay(quest.money, held)
+	if made then
+		send_message(giver, (held == 0 or total == 0) and "none" or held < total and "part" or "all")
+	end
 end
 
 -- Fetch quests always use the lowest chance and keep their money, because it pays for the items handed over
--- (Expand, 2026-12-24). Most pay through xr_effects.fetch_reward_and_remove, a second later, after the roll.
--- Some pay a fixed sum at once and take the items with one of these effects.
-local FETCH_EFFECTS = { "remove_fetch_item", "remove_artefact_item" }
+-- (Expand, 2026-12-24). These effects take the items. Most quests use the first one: it pays a second
+-- later, after the roll. The others are used by quests that pay a fixed sum at once.
+local FETCH_EFFECTS = { "fetch_reward_and_remove", "remove_fetch_item", "remove_artefact_item" }
 
 -- PDA Expanded pays money in place of item rewards from these effects (turn-in from the PDA).
 -- That money stands for items: not held back, not counted.
@@ -188,7 +242,7 @@ local function patch()
 		wrap_effects()
 
 		local outer = pending
-		local quest = { money = {}, stashes = {} }
+		local quest = { money = {}, stashes = {}, giver = find_giver(tsk) }
 		pending = quest
 		orig_task_callback(tsk, state, ...)
 		-- our own payments must not be held for a quest that is completing around this one

@@ -1,15 +1,22 @@
 # Yellow Stash Chance
 
-Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance based on quest money.
+Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance based on quest money and goodwill.
 
 ## Decisions (agreed with Expand, 2026-12-16)
 
 - Only completed quests whose effects call `reward_stash` roll, once per quest. A yellow stash replaces one white
   one; further stash rewards of the same quest run unchanged.
-- Balance (Expand, 2026-12-24; numbers in `docs\notes.md`): one preset Easy / Normal / Hard (**MCM** `balance`) sets the four chances and
-  pity; the sliders count only with `custom_balance` (**MCM**, off). Normal: 3 / 7 / 12 / 15 %, pity 1. Money bounds 4000 / 7000 / 11000 (**fixed**, script). Money is the sum
+- Balance (Expand, 2026-12-24; numbers in `docs\notes.md`): one preset Easy / Normal / Hard (**MCM** `balance`) sets the four chances,
+  pity and the goodwill bonus; the sliders count only with `custom_balance` (**MCM**, off). Normal: 2 / 5 / 9 / 12 %, pity 0.5, goodwill up to +5. Money bounds 4000 / 7000 / 11000 (**fixed**, script). Money is the sum
   paid during quest completion divided by the economy reward factor.
-- Pity: added per failed roll (**MCM (preset)**, 0 = none).
+- Goodwill (Expand, 2026-12-24): bonus grows evenly from 0 to `goodwill` (**MCM (preset)**, 0 = off) at 2000 goodwill (**fixed**) with the
+  quest giver's faction, read before the quest's own reward; also for fetch quests. "trader" counts as Loners. None at negative goodwill, or
+  if the giver is dead or unknown.
+- Pity: added per failed roll (**MCM (preset)**, 0 = none). `miss_by_size` (**MCM**, on): a failed fetch quest counts 0.5, an 11000+
+  quest 2, others 1 (**fixed**); off: always 1. The roll uses fractions of a percent.
+- `giver_message` (**MCM**, on): PDA message from the living quest giver when a yellow stash was made; its text follows what happened to
+  the money (all / part / none kept back), two variants each.
+- Rejected (Expand, 2026-12-24): a guaranteed yellow stash as a goodwill milestone.
 - `no_money` (**MCM**, on): a yellow result keeps back up to 11000 of the money (**fixed** `MAX_HELD`, times the economy
   factor). Off: money paid. Items and goodwill always kept.
 - Fetch quests: lowest chance, money always paid in full (intended, Expand 2026-12-24). Most pay after the roll; six pay
@@ -36,4 +43,5 @@ Goal: replace GAMMA's "yellow stash after seven quests" with a per-quest chance 
 
 ## Open items
 
-- 1.0.0 published on GitHub (public); same code as 0.2.1, in game all 7 automatic scenarios pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).
+- 1.1.0 built, not published; offline tests pass, not tested in game: `run.ps1 -Suite ysc` (new scenario `goodwill`).
+- 1.0.0 published on GitHub (public); in game all 7 automatic scenarios of then pass (`docs\history.md`). Left for Expand: MCM page with real clicks (`tests.md`, steps 1-3).

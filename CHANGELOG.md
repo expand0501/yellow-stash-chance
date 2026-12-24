@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Goodwill with the quest giver's faction raises the chance: up to +7 / +5 / +3 % (Easy / Normal / Hard) at 2000 goodwill.
+- Lower base chances and a smaller increase per failed roll: with 2000 goodwill yellow stashes come about as often as
+  before, with less goodwill they are rarer.
+- A failed roll on a fetch quest adds half the increase, on a quest that pays 11000 or more double (MCM, on).
+- The quest giver writes to your PDA when you get a yellow stash, and says if it replaces your money (MCM, on).
+- With "Custom balance" on, your own sliders stay as they are; the new goodwill slider starts at 5 %.
+
 ## 1.0.0
 
 - First public release.

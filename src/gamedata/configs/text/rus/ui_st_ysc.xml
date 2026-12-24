@@ -18,11 +18,23 @@
 	<string id="ui_mcm_ysc_no_money_desc">
 		<text>Если за задание выпал жёлтый тайник, до 11000 из денежной награды (с учётом сложности экономики) не выплачивается. Предметы и репутация остаются. Задания «принеси предмет» всегда оплачиваются полностью: это деньги за отданные предметы.</text>
 	</string>
+	<string id="ui_mcm_ysc_miss_by_size">
+		<text>Неудачи зависят от размера задания</text>
+	</string>
+	<string id="ui_mcm_ysc_miss_by_size_desc">
+		<text>Неудача в задании «принеси предмет» даёт половину прибавки, в задании с оплатой от 11000 - двойную. Выключено: все неудачи считаются одинаково.</text>
+	</string>
+	<string id="ui_mcm_ysc_giver_message">
+		<text>Сообщение от заказчика</text>
+	</string>
+	<string id="ui_mcm_ysc_giver_message_desc">
+		<text>Когда за задание выпал жёлтый тайник, заказчик пишет вам на КПК и говорит, если тайник заменил деньги.</text>
+	</string>
 	<string id="ui_mcm_ysc_balance">
 		<text>Пресет баланса</text>
 	</string>
 	<string id="ui_mcm_ysc_balance_desc">
-		<text>Как часто задания дают жёлтый тайник. В среднем одно из заданий с возможным тайником: примерно из 5 на Лёгком, из 8 на Обычном, из 12 на Сложном. Чем дороже задание, тем выше шанс.</text>
+		<text>Как часто задания дают жёлтый тайник. В среднем одно из заданий с возможным тайником: примерно из 8 на Лёгком, из 12 на Обычном, из 18 на Сложном; при репутации 2000 - из 5, 8 и 13. Чем дороже задание, тем выше шанс.</text>
 	</string>
 	<string id="ui_mcm_lst_ysc_easy">
 		<text>Лёгкий</text>
@@ -69,6 +81,12 @@
 	<string id="ui_mcm_ysc_pity_desc">
 		<text>Каждое задание без жёлтого тайника повышает следующий шанс на это значение, пока тайник не выпадет. 0 отключает.</text>
 	</string>
+	<string id="ui_mcm_ysc_goodwill">
+		<text>Наибольшая прибавка за репутацию, %</text>
+	</string>
+	<string id="ui_mcm_ysc_goodwill_desc">
+		<text>Прибавка к шансу при репутации 2000 у группировки заказчика. Меньше репутация - меньше прибавка, при 0 и ниже её нет. 0 отключает.</text>
+	</string>
 	<string id="ui_mcm_ysc_debug_log">
 		<text>Отладочный лог</text>
 	</string>
@@ -77,5 +95,23 @@
 	</string>
 	<string id="ui_mcm_ysc_credit">
 		<text>Yellow Stash Chance, автор Expand</text>
+	</string>
+	<string id="ysc_msg_all_1">
+		<text>Денег в этот раз не будет. Твоя плата в тайнике, место на карте.</text>
+	</string>
+	<string id="ysc_msg_all_2">
+		<text>Вместо денег плачу тайником. Место у тебя на карте.</text>
+	</string>
+	<string id="ysc_msg_part_1">
+		<text>Часть платы лежит в тайнике. Место у тебя на карте.</text>
+	</string>
+	<string id="ysc_msg_part_2">
+		<text>Деньгами вышло не всё. Остальное в тайнике, глянь на карту.</text>
+	</string>
+	<string id="ysc_msg_none_1">
+		<text>У тебя на карте новый тайник. Получше обычных.</text>
+	</string>
+	<string id="ysc_msg_none_2">
+		<text>Скидываю тебе на карту тайник. Там не обычный хлам.</text>
 	</string>
 </string_table>

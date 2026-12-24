@@ -1,6 +1,34 @@
 # Yellow Stash Chance: notes
 
-## Balance numbers (approved by Expand, 2026-12-24)
+## Balance numbers of 1.1.0 (approved by Expand, 2026-12-24)
+
+| Value, all MCM (preset) | Easy | Normal | Hard |
+|---|---|---|---|
+| `chance_1`: quest money under 4000 or none | 4% | 2% | 1% |
+| `chance_2`: 4000-6999 | 8% | 5% | 3% |
+| `chance_3`: 7000-10999 | 14% | 9% | 5% |
+| `chance_4`: 11000 and more | 20% | 12% | 7% |
+| `pity`: added per failed roll | 1% | 0.5% | 0.25% |
+| `goodwill`: highest goodwill bonus | 7% | 5% | 3% |
+
+Fixed: full bonus at 2000 goodwill (`FULL_GOODWILL`), linear from 0. With `miss_by_size` a failed fetch quest counts 0.5, an
+11000+ quest 2, all others 1 (also quests under 4000 that are not fetch quests).
+
+Average number of quests that can give a stash per yellow stash (Easy / Normal / Hard), `miss_by_size` on. Simulated from
+the quest files of `reference\` (373 stash quests, all equally often, 200,000 per case), not measured in game. The same model
+gives 5.7 / 8.2 / 12.2 for 1.0.0, close to the older simulation below (5.4 / 7.9 / 12.0):
+
+| Quests done | 0 goodwill | 1000 | 2000 and more |
+|---|---|---|---|
+| All | 7.8 / 11.8 / 18.1 | 6.4 / 9.6 / 15.0 | 5.4 / 8.0 / 12.7 |
+| Repeatable (`tm_dynamic.ltx`) | 10.2 / 15.7 / 23.8 | 8.0 / 12.1 / 18.8 | 6.5 / 9.7 / 15.4 |
+| Fetch only | 12.2 / 19.1 / 29.0 | 9.2 / 14.0 / 21.9 | 7.3 / 10.9 / 17.4 |
+| Story quest givers | 7.0 / 10.5 / 16.3 | 5.8 / 8.7 / 13.7 | 5.0 / 7.4 / 11.7 |
+
+Quests mostly give 50 goodwill (times the economy setting), so 2000 is about 40 quests for one faction. Rejected by Expand:
+a guaranteed yellow stash on reaching 2000 goodwill.
+
+## Balance numbers of 0.2.0 to 1.0.0 (approved by Expand, 2026-12-24; replaced)
 
 | Value, all MCM (preset) | Easy | Normal | Hard |
 |---|---|---|---|

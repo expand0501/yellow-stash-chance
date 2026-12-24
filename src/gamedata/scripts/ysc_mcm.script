@@ -1,15 +1,18 @@
 -- Yellow Stash Chance by Expand: MCM page and the only defaults table.
 
--- Chances by quest money (chance_1 = under 4000) and the chance added per failed roll, in %
+-- Chances by quest money (chance_1 = under 4000), the chance added per failed roll (pity) and the largest
+-- goodwill bonus, in %
 presets = {
-	easy   = { chance_1 = 5, chance_2 = 10, chance_3 = 18, chance_4 = 25, pity = 2 },
-	normal = { chance_1 = 3, chance_2 = 7, chance_3 = 12, chance_4 = 15, pity = 1 },
-	hard   = { chance_1 = 2, chance_2 = 4, chance_3 = 7, chance_4 = 9, pity = 0.5 },
+	easy   = { chance_1 = 4, chance_2 = 8, chance_3 = 14, chance_4 = 20, pity = 1, goodwill = 7 },
+	normal = { chance_1 = 2, chance_2 = 5, chance_3 = 9, chance_4 = 12, pity = 0.5, goodwill = 5 },
+	hard   = { chance_1 = 1, chance_2 = 3, chance_3 = 5, chance_4 = 7, pity = 0.25, goodwill = 3 },
 }
 
 defaults = {
 	enabled = true,
 	no_money = true,
+	miss_by_size = true,
+	giver_message = true,
 	balance = "normal",
 	custom_balance = false,
 	debug_log = false,
@@ -93,6 +96,8 @@ function on_mcm_load()
 			{ id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_ysc_title", size = { 512, 50 }, spacing = 20 },
 			check("enabled"),
 			check("no_money"),
+			check("miss_by_size"),
+			check("giver_message"),
 			{ id = "balance", type = "preset", val = 0, def = defaults.balance, content = {
 				{ "easy", "ysc_easy" },
 				{ "normal", "ysc_normal" },
@@ -103,7 +108,8 @@ function on_mcm_load()
 			percent("chance_2", 100, 1, 0),
 			percent("chance_3", 100, 1, 0),
 			percent("chance_4", 100, 1, 0),
-			percent("pity", 10, 0.5, 1),
+			percent("pity", 10, 0.25, 2),
+			percent("goodwill", 20, 0.5, 1),
 			check("debug_log"),
 			{ id = "credit", type = "desc", text = "ui_mcm_ysc_credit" },
 		},

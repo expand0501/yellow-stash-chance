@@ -1,6 +1,6 @@
 {
   "name": "Yellow Stash Chance",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "zip": "Yellow_Stash_Chance_by_Expand_{version}",
   "versionFiles": [
     "src/gamedata/scripts/ysc_yellow_stash.script",
