@@ -1,4 +1,4 @@
--- Yellow Stash Chance by Expand, 1.1.0
+-- Yellow Stash Chance by Expand, 1.1.1
 --
 -- Every completed quest that can give a white stash rolls for a yellow (rare) stash instead.
 -- The roll is made after the quest's effects ran, so money and stash effects are held back while they run:
@@ -56,8 +56,14 @@ local function find_giver(tsk)
 	local id = info and tonumber(info.task_giver_id)
 	local npc = id and id < 65535 and alife_object(id)
 	if not npc then return end
-	-- the engine's trader class has no alive()
 	local class = npc:clsid()
+	-- the game stores the squad's id for a giver in a squad: take its commander
+	if class == clsid.online_offline_group_s then
+		npc = npc:npc_count() > 0 and alife_object(npc:commander_id())
+		if not npc then return end
+		class = npc:clsid()
+	end
+	-- the engine's trader class has no alive()
 	if not (IsTrader(nil, class) or IsStalker(nil, class) and npc:alive()) then return end
 
 	local comm = sim_offline_combat.story_id_communities[npc:section_name()] or npc:community()

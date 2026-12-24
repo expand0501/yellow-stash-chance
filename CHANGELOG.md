@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed: the goodwill bonus and the quest giver's message now work when the giver belongs to a squad, as most quest
+  givers do.
+
 ## 1.1.0
 
 - Goodwill with the quest giver's faction raises the chance: up to +7 / +5 / +3 % (Easy / Normal / Hard) at 2000 goodwill.

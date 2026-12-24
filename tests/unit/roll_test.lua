@@ -9,6 +9,7 @@ local function world(opts, roll, full)
 		printf = function() end, ysc_mcm = mcm, db = { actor = {} }, task = { completed = 1 },
 		math = setmetatable({ random = function(a) return a or (w.roll - 0.5) / 100 end }, { __index = math }),
 		alife_object = function(id) return w.npcs[id] end, AC_ID = 0,
+		clsid = { online_offline_group_s = "squad" },
 		IsStalker = function(_, class) return class == "stalker" end,
 		IsTrader = function(_, class) return class == "trader" end,
 		sim_offline_combat = { story_id_communities = { petrenko = "dolg" } },
@@ -155,9 +156,32 @@ T.test("goodwill: whose faction counts", function()
 	T.eq(chance({}, "stalker", 2000, { community = "trader", class = "trader" }), 7)
 	T.eq(chance({}, "dolg", 2000, { community = "stalker", section = "petrenko" }), 7)
 	T.eq(chance({}, "dolg", 2000, { dead = true }), 2)
-	T.eq(chance({}, "dolg", 2000, { class = "squad" }), 2)
+	T.eq(chance({}, "dolg", 2000, { class = "monster" }), 2)
 	T.eq(chance({}, "dolg", 2000, nil, 0, function(w) w.npcs[7] = nil end), 2)
 	T.eq(chance({}, "dolg", 2000, nil, 0, function(w) w.info.quest.task_giver_id = nil end), 2)
+end)
+
+-- the giver id the game stores for an NPC in a squad is the squad's
+local function squad(count)
+	return function(w)
+		w.info.quest.task_giver_id = 9
+		w.npcs[9] = {
+			clsid = function() return "squad" end,
+			npc_count = function() return count end,
+			commander_id = function() return 7 end,
+		}
+	end
+end
+
+T.test("goodwill: a squad counts as its commander", function()
+	T.eq(chance({}, "dolg", 2000, nil, 0, squad(1)), 7)
+	T.eq(chance({}, "dolg", 2000, { dead = true }, 0, squad(1)), 2)
+	T.eq(chance({}, "dolg", 2000, nil, 0, squad(0)), 2)
+	local w = world({}, 1)
+	w.giver("dolg", 0)
+	squad(1)(w)
+	w.quest(5000)
+	T.eq(w.tips[1], "Giver:ysc_msg_all_1")
 end)
 
 T.test("goodwill from the quest itself does not count", function()
